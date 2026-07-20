@@ -1,0 +1,11 @@
+{
+  "id": "incur-cli",
+  "title": "Incur CLI",
+  "description": "Agent-friendly CLI application built with the incur framework.",
+  "tags": [
+    "cli",
+    "go",
+    "incur",
+    "agent-friendly"
+  ]
+}
