@@ -9,39 +9,50 @@ import (
 	"github.com/smithersai/incur"
 )
 
-func TestGreet(t *testing.T) {
+func greet(t *testing.T, args ...string) string {
+	t.Helper()
 	var out bytes.Buffer
-	err := newCLI().ServeWithOptions([]string{"greet", "Ada"}, incur.ServeOptions{Stdout: &out})
+	err := newCLI().ServeWithOptions(append([]string{"greet"}, args...), incur.ServeOptions{Stdout: &out})
 	if err != nil {
-		t.Fatalf("ServeWithOptions() error = %v", err)
+		t.Fatalf("greet %q failed: %v\n%s", args, err, out.String())
 	}
-	if strings.TrimSpace(out.String()) != "message: hello Ada" {
-		t.Fatalf("expected greeting, got: %s", out.String())
-	}
+	return strings.TrimSpace(out.String())
 }
 
-func TestGreetShout(t *testing.T) {
-	var out bytes.Buffer
-	err := newCLI().ServeWithOptions([]string{"greet", "Ada", "--shout"}, incur.ServeOptions{Stdout: &out})
-	if err != nil {
-		t.Fatalf("ServeWithOptions(shout) error = %v", err)
-	}
-	if strings.TrimSpace(out.String()) != "message: HELLO ADA" {
-		t.Fatalf("expected shouted greeting, got: %s", out.String())
+func TestGreet(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		args []string
+		want string
+	}{
+		{"plain", []string{"Ada"}, "message: hello Ada"},
+		{"shout", []string{"Ada", "--shout"}, "message: HELLO ADA"},
+		{"preserves spaces and case", []string{"Zoë Smith"}, "message: hello Zoë Smith"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := greet(t, tc.args...); got != tc.want {
+				t.Fatalf("greet %q = %q, want %q", tc.args, got, tc.want)
+			}
+		})
 	}
 }
 
 func TestGreetJSON(t *testing.T) {
-	var out bytes.Buffer
-	err := newCLI().ServeWithOptions([]string{"greet", "Zoë Smith", "--shout", "--json"}, incur.ServeOptions{Stdout: &out})
-	if err != nil {
-		t.Fatal(err)
-	}
+	out := greet(t, "Zoë Smith", "--shout", "--json")
 	var result map[string]string
-	if err := json.Unmarshal(out.Bytes(), &result); err != nil {
-		t.Fatalf("invalid JSON greeting: %v", err)
+	if err := json.Unmarshal([]byte(out), &result); err != nil {
+		t.Fatalf("invalid JSON greeting %q: %v", out, err)
 	}
 	if len(result) != 1 || result["message"] != "HELLO ZOË SMITH" {
 		t.Fatalf("unexpected greeting: %v", result)
+	}
+}
+
+func TestGreetRequiresName(t *testing.T) {
+	var out bytes.Buffer
+	human := true
+	err := newCLI().ServeWithOptions([]string{"greet"}, incur.ServeOptions{Stdout: &out, Human: &human})
+	if err == nil || !strings.Contains(out.String(), "missing required argument <name>") {
+		t.Fatalf("expected a missing name error, got err=%v output=%q", err, out.String())
 	}
 }
