@@ -15,6 +15,7 @@ func main() {
 
 func newCLI() *incur.Cli {
 	cli := incur.New("template-incur-cli",
+		incur.WithAliases("greet-cli", "greet-cli.exe"),
 		incur.WithDescription("Agent-friendly CLI built with incur"),
 		incur.WithVersion("0.1.0"),
 	)

@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -84,11 +85,34 @@ func TestGreetRequiresName(t *testing.T) {
 	}
 }
 
+func TestCompletionNames(t *testing.T) {
+	var out bytes.Buffer
+	if err := newCLI().ServeWithOptions([]string{"completions", "bash"}, incur.ServeOptions{Stdout: &out}); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"template-incur-cli", "greet-cli", "greet-cli.exe"} {
+		if !strings.Contains(out.String(), incur.Register(incur.ShellBash, name)) {
+			t.Errorf("missing Bash completion for %s", name)
+		}
+	}
+}
+
 func TestCLI(t *testing.T) {
-	binary := filepath.Join(t.TempDir(), "greet-cli.exe")
+	name := "greet-cli"
+	if runtime.GOOS == "windows" {
+		name += ".exe"
+	}
+	binary := filepath.Join(t.TempDir(), name)
 	if out, err := exec.Command("go", "build", "-o", binary, ".").CombinedOutput(); err != nil {
 		t.Fatalf("build CLI: %v\n%s", err, out)
 	}
+
+	t.Run("help uses the built executable name", func(t *testing.T) {
+		out, err := exec.Command(binary, "greet", "--help").CombinedOutput()
+		if err != nil || !strings.Contains(string(out), "Usage: "+name+" greet <name>") {
+			t.Fatalf("greet --help: %v\n%s", err, out)
+		}
+	})
 
 	t.Run("first run", func(t *testing.T) {
 		out, err := exec.Command(binary, "greet", "Ada", "--shout", "--json").Output()
