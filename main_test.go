@@ -3,6 +3,8 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -55,4 +57,42 @@ func TestGreetRequiresName(t *testing.T) {
 	if err == nil || !strings.Contains(out.String(), "missing required argument <name>") {
 		t.Fatalf("expected a missing name error, got err=%v output=%q", err, out.String())
 	}
+}
+
+func TestCLI(t *testing.T) {
+	binary := filepath.Join(t.TempDir(), "greet-cli.exe")
+	if out, err := exec.Command("go", "build", "-o", binary, ".").CombinedOutput(); err != nil {
+		t.Fatalf("build CLI: %v\n%s", err, out)
+	}
+
+	t.Run("first run", func(t *testing.T) {
+		out, err := exec.Command(binary, "greet", "Ada", "--shout", "--json").Output()
+		if err != nil {
+			t.Fatalf("greet Ada: %v\n%s", err, out)
+		}
+		var result map[string]string
+		if err := json.Unmarshal(out, &result); err != nil {
+			t.Fatalf("invalid JSON greeting %q: %v", out, err)
+		}
+		if len(result) != 1 || result["message"] != "HELLO ADA" {
+			t.Fatalf("unexpected greeting: %v", result)
+		}
+	})
+
+	t.Run("missing name", func(t *testing.T) {
+		out, err := exec.Command(binary, "greet", "--json").CombinedOutput()
+		exit, ok := err.(*exec.ExitError)
+		if !ok || exit.ExitCode() != 1 {
+			t.Fatalf("expected exit code 1, got err=%v output=%q", err, out)
+		}
+		var result struct {
+			Error struct{ Code, Message string }
+		}
+		if err := json.Unmarshal(out, &result); err != nil {
+			t.Fatalf("invalid JSON error %q: %v", out, err)
+		}
+		if result.Error.Code != "VALIDATION_ERROR" || result.Error.Message != "missing required argument <name>" {
+			t.Fatalf("unexpected error: %v", result.Error)
+		}
+	})
 }
