@@ -22,3 +22,12 @@ The command exits successfully and prints this JSON object.
 
 If you see `missing required argument`, supply a name after `greet`.
 Run `go test ./...` to check the greeting and error handling.
+
+## Benchmark
+
+Run `go test -run '^$' -bench '^BenchmarkGreet$' -benchmem -count=5`.
+Each operation creates a CLI, parses arguments, runs the greeting and checks
+its output in a reused memory buffer. The two cases cover plain text and a
+Unicode name with `--shout --json`. Compare the median time (ns/op), allocated
+bytes (B/op) and allocations (allocs/op) with the same Go version and machine.
+The measurements exclude starting a process.

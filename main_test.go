@@ -96,3 +96,38 @@ func TestCLI(t *testing.T) {
 		}
 	})
 }
+
+func BenchmarkGreet(b *testing.B) {
+	for _, tc := range []struct {
+		name string
+		args []string
+		want string
+	}{
+		{"plain", []string{"greet", "Ada"}, "message: hello Ada"},
+		{"json", []string{"greet", "Zoë Smith", "--shout", "--json"}, "HELLO ZOË SMITH"},
+	} {
+		b.Run(tc.name, func(b *testing.B) {
+			var out bytes.Buffer
+			opts := incur.ServeOptions{Stdout: &out}
+			if err := newCLI().ServeWithOptions(tc.args, opts); err != nil {
+				b.Fatal(err)
+			}
+			want := bytes.Clone(out.Bytes())
+			if tc.name == "json" {
+				var fields map[string]string
+				if err := json.Unmarshal(want, &fields); err != nil || len(fields) != 1 || fields["message"] != tc.want {
+					b.Fatalf("unexpected JSON: %q", want)
+				}
+			} else if strings.TrimSpace(string(want)) != tc.want {
+				b.Fatalf("unexpected greeting: %q", want)
+			}
+			b.ReportAllocs()
+			for b.Loop() {
+				out.Reset()
+				if err := newCLI().ServeWithOptions(tc.args, opts); err != nil || !bytes.Equal(out.Bytes(), want) {
+					b.Fatalf("greet: %v, got %q, want %q", err, out.Bytes(), want)
+				}
+			}
+		})
+	}
+}
