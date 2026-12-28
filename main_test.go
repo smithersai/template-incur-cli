@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -10,6 +11,14 @@ import (
 
 	"github.com/smithersai/incur"
 )
+
+func TestMain(m *testing.M) {
+	// Incur switches to completion mode when the calling shell sets COMPLETE.
+	if err := os.Unsetenv("COMPLETE"); err != nil {
+		panic(err)
+	}
+	os.Exit(m.Run())
+}
 
 func greet(t *testing.T, args ...string) string {
 	t.Helper()
@@ -47,6 +56,22 @@ func TestGreetJSON(t *testing.T) {
 	}
 	if len(result) != 1 || result["message"] != "HELLO ZOË SMITH" {
 		t.Fatalf("unexpected greeting: %v", result)
+	}
+}
+
+func TestGreetOutputSchema(t *testing.T) {
+	var schema struct {
+		Output incur.JSONSchema `json:"output"`
+	}
+	raw := greet(t, "--schema", "--format", "json")
+	if err := json.Unmarshal([]byte(raw), &schema); err != nil {
+		t.Fatal(err)
+	}
+	output := schema.Output
+	message := output.Properties["message"]
+	if output.Type != "object" || len(output.Required) != 1 || output.Required[0] != "message" ||
+		message == nil || message.Type != "string" {
+		t.Fatalf("unexpected greeting schema: %s", raw)
 	}
 }
 

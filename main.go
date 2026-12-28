@@ -35,6 +35,13 @@ func newCLI() *incur.Cli {
 				"shout": {Type: "boolean", Description: "Uppercase the greeting"},
 			},
 		},
+		OutputSchema: &incur.JSONSchema{
+			Type: "object",
+			Properties: map[string]*incur.JSONSchema{
+				"message": {Type: "string", Description: "Greeting for the supplied name"},
+			},
+			Required: []string{"message"},
+		},
 		Handler: func(ctx *incur.CommandContext) (any, error) {
 			name := ctx.Args["name"].(string)
 			message := "hello " + name

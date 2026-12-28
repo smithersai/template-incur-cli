@@ -1,3 +1,5 @@
 template-incur-cli
 vendor/
 .idea/
+/greet-cli
+/greet-cli.exe

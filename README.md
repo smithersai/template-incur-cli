@@ -20,7 +20,13 @@ The command exits successfully and prints this JSON object.
 }
 ```
 
-If you see `missing required argument`, supply a name after `greet`.
+Pass a multiword name as one argument, as in `./greet-cli greet "Ada Lovelace"`.
+The parser uses only the first positional argument.
+
+Run `./greet-cli greet --schema --format json` to inspect the input and output
+schemas. Every successful JSON greeting has a required string field named
+`message`. If you see `missing required argument`, supply a name after `greet`.
+
 Run `go test ./...` to check the greeting and error handling.
 
 ## Benchmark
